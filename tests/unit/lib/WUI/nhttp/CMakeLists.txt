@@ -7,6 +7,7 @@ add_executable(
   ${CMAKE_CURRENT_SOURCE_DIR}/random_mock.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/time_mock.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/status_renderer_mock.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cancel_objects_renderer_mock.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/partial_file_mock.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/transfer_mock.cpp
   # Some handlers are stubbed out.
@@ -14,6 +15,7 @@ add_executable(
   ${CMAKE_CURRENT_SOURCE_DIR}/req_parser_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/headers_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/job_command_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cancel_object_command_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/file_command_tests.cpp
   # ${CMAKE_CURRENT_SOURCE_DIR}/segmented_json_rendering.cpp
   # Tested files
@@ -25,6 +27,7 @@ add_executable(
   ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/gcode_preview.cpp
   ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/server.cpp
   ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/job_command.cpp
+  ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/cancel_object_command.cpp
   ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/static_mem.cpp
   ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/splice.cpp
   ${CMAKE_SOURCE_DIR}/lib/WUI/nhttp/send_file.cpp

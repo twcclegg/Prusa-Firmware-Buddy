@@ -45,6 +45,13 @@ if(MDNS)
   target_sources(WUI INTERFACE mdns/mdns.c mdns/mdns_domain.c mdns/mdns_out.c)
 endif()
 
+if(HAS_CANCEL_OBJECT)
+  target_sources(
+    WUI INTERFACE nhttp/cancel_object_command.cpp nhttp/cancel_object_command_marlin.cpp
+                  nhttp/cancel_objects_renderer.cpp
+    )
+endif()
+
 if(NETWORKING_BENCHMARK_ENABLED)
   target_sources(
     WUI INTERFACE nhttp/networking_benchmark.cpp nhttp/networking_benchmark_selector.cpp

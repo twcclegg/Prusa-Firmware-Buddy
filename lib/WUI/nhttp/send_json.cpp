@@ -9,6 +9,7 @@
 #include <filepath_operation.h>
 #include <http/chunked.h>
 #include <bsod/bsod.h>
+#include <option/has_cancel_object.h>
 
 using namespace json;
 using namespace http;
@@ -97,5 +98,8 @@ void SendJson<Renderer>::step(std::string_view, bool, uint8_t *buffer, size_t bu
 template class SendJson<EmptyRenderer>;
 template class SendJson<TransferRenderer>;
 template class SendJson<StatusRenderer>;
+#if HAS_CANCEL_OBJECT()
+template class SendJson<CancelObjectsRenderer>;
+#endif
 
 } // namespace nhttp::handler

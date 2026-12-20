@@ -47,6 +47,12 @@
 #include <string_view>
 #include <variant>
 
+#include <option/has_cancel_object.h>
+#if HAS_CANCEL_OBJECT()
+    #include "cancel_object_command.h"
+    #include "cancel_objects_renderer.h"
+#endif
+
 #include <option/networking_benchmark_enabled.h>
 #if NETWORKING_BENCHMARK_ENABLED()
     #include "networking_benchmark.h"
@@ -149,6 +155,10 @@ namespace handler {
         SendJson<EmptyRenderer>,
         SendJson<TransferRenderer>,
         SendJson<StatusRenderer>,
+#if HAS_CANCEL_OBJECT()
+        SendJson<CancelObjectsRenderer>,
+        printer::CancelObjectCommand,
+#endif
         printer::GcodeUpload,
         printer::GCodePreview,
         printer::JobCommand,

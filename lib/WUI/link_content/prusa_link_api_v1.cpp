@@ -6,6 +6,8 @@
 #include "../nhttp/gcode_upload.h"
 #include "../nhttp/job_command.h"
 #include "../nhttp/send_json.h"
+#include "../nhttp/cancel_object_command.h"
+#include "../nhttp/cancel_objects_renderer.h"
 #include "../nhttp/status_renderer.h"
 #include "../wui_api.h"
 #include "prusa_api_helpers.hpp"
@@ -17,6 +19,7 @@
 #include <transfers/monitor.hpp>
 #include <transfers/changed_path.hpp>
 #include <state/printer_state.hpp>
+#include <option/has_cancel_object.h>
 #include <cstring>
 #include <cstdio>
 #include <cerrno>
@@ -83,6 +86,25 @@ namespace {
         }
     }
 
+#if HAS_CANCEL_OBJECT()
+    /// Resolves the <object> of job/<id>/objects/<object>.
+    ///
+    /// Yields nullopt for `current`; the inner optional is the index.
+    optional<optional<int>> get_object(string_view str) {
+        if (str == "current") {
+            return optional<int> { nullopt };
+        }
+
+        int index;
+        const auto parsed = from_chars_light(str.begin(), str.end(), index);
+        if (parsed.ec != std::errc {} || parsed.ptr != str.end()) {
+            return nullopt;
+        }
+
+        return optional<int> { index };
+    }
+#endif
+
     void handle_command(string_view command, const RequestParser &parser, handler::Step &out) {
         if (command == "resume") {
             resume_print(parser, out);
@@ -137,15 +159,52 @@ Selector::Accepted PrusaLinkApiV1::accept(const RequestParser &parser, handler::
             auto slash = job_suffix.find('/');
             if (slash == string_view::npos) {
                 out.next = StatusPage(Status::BadRequest, parser);
-            } else {
-                auto command_view = string_view(job_suffix.begin() + job_suffix.find('/') + 1, job_suffix.end());
-                handle_command(command_view, parser, out);
+                return Accepted::Accepted;
             }
+
+            auto command_view = string_view(job_suffix.begin() + slash + 1, job_suffix.end());
+
+#if HAS_CANCEL_OBJECT()
+            if (auto object_str = remove_prefix(command_view, "objects/"); object_str.has_value()) {
+                // Nothing below reads the body, and the server does not drain
+                // it, so anything the request carries would be parsed as the
+                // next request. Refusals here drop the connection with it.
+                if (!parser.content_length.has_value()) {
+                    out.next = StatusPage(Status::LengthRequired, StatusPage::CloseHandling::ErrorClose, parser.accepts_json);
+                } else if (const auto object = get_object(*object_str); !object.has_value()) {
+                    out.next = StatusPage(Status::NotFound, StatusPage::CloseHandling::ErrorClose, parser.accepts_json);
+                } else {
+                    out.next = printer::CancelObjectCommand(*object, *parser.content_length, parser.can_keep_alive(), parser.accepts_json);
+                }
+                return Accepted::Accepted;
+            }
+#endif
+
+            handle_command(command_view, parser, out);
             return Accepted::Accepted;
         }
         case Method::Delete:
             stop_print(parser, out);
             return Accepted::Accepted;
+#if HAS_CANCEL_OBJECT()
+        case Method::Get: {
+            const auto slash = job_suffix.find('/');
+            if (slash == string_view::npos || string_view(job_suffix.begin() + slash + 1, job_suffix.end()) != "objects") {
+                // Every other GET under a job was, and stays, a bad method.
+                out.next = StatusPage(Status::MethodNotAllowed, parser);
+                return Accepted::Accepted;
+            }
+
+            // job_id outlives the print it belongs to, so without this the
+            // finished print's objects would still be listed.
+            if (!printer_state::has_job()) {
+                out.next = StatusPage(Status::Conflict, parser);
+            } else {
+                out.next = SendJson(CancelObjectsRenderer(), parser.can_keep_alive());
+            }
+            return Accepted::Accepted;
+        }
+#endif
         default:
             out.next = StatusPage(Status::MethodNotAllowed, parser);
             return Accepted::Accepted;
